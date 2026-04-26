@@ -6,7 +6,10 @@ import json
 from pathlib import Path
 from typing import Optional
 
-from .csv_reader import CSVReader
+from .csv_reader import (
+    CSVReader, CSVReadError, CSVFileNotFoundError,
+    CSVEmptyFileError, CSVParseError, CSVEncodingError, CSVPermissionError
+)
 from .data_cleaner import DataCleaner, FillStrategy
 from .data_analyzer import DataAnalyzer
 from .data_visualizer import DataVisualizer, MATPLOTLIB_AVAILABLE
@@ -958,7 +961,13 @@ class CLI:
             print_version()
             return
 
-        args = self.parser.parse_args(argv)
+        try:
+            args = self.parser.parse_args(argv)
+        except SystemExit as e:
+            sys.exit(e.code)
+        except Exception as e:
+            print(f"参数解析错误: {e}")
+            sys.exit(2)
 
         if not args.command:
             self.parser.print_help()
@@ -977,19 +986,179 @@ class CLI:
                 self._handle_export(args)
             elif args.command == "full":
                 self._handle_full(args)
+
+        except CSVFileNotFoundError as e:
+            print("\n" + "=" * 70)
+            print("错误: CSV文件未找到")
+            print("=" * 70)
+            print(f"详细信息: {e}")
+            print("\n建议:")
+            print("  1. 检查文件路径是否正确")
+            print("  2. 确认文件是否存在于指定路径")
+            print("  3. 检查文件扩展名是否正确")
+            print("=" * 70)
+            sys.exit(1)
+
+        except CSVEmptyFileError as e:
+            print("\n" + "=" * 70)
+            print("错误: CSV文件为空")
+            print("=" * 70)
+            print(f"详细信息: {e}")
+            print("\n建议:")
+            print("  1. 检查文件内容是否为空")
+            print("  2. 确认文件格式是否正确")
+            print("=" * 70)
+            sys.exit(1)
+
+        except CSVParseError as e:
+            print("\n" + "=" * 70)
+            print("错误: CSV文件解析错误")
+            print("=" * 70)
+            print(f"详细信息: {e}")
+            print("\n建议:")
+            print("  1. 检查CSV文件格式是否正确")
+            print("  2. 检查分隔符是否正确")
+            print("  3. 检查是否有特殊字符导致解析错误")
+            print("=" * 70)
+            sys.exit(1)
+
+        except CSVEncodingError as e:
+            print("\n" + "=" * 70)
+            print("错误: CSV文件编码错误")
+            print("=" * 70)
+            print(f"详细信息: {e}")
+            print("\n建议:")
+            print("  1. 尝试使用 --encoding gbk 参数")
+            print("  2. 尝试使用 --encoding latin1 参数")
+            print("  3. 尝试使用 --encoding utf-8-sig 参数")
+            print("  4. 确认文件实际编码格式")
+            print("=" * 70)
+            sys.exit(1)
+
+        except CSVPermissionError as e:
+            print("\n" + "=" * 70)
+            print("错误: CSV文件权限不足")
+            print("=" * 70)
+            print(f"详细信息: {e}")
+            print("\n建议:")
+            print("  1. 检查文件是否被其他程序占用")
+            print("  2. 确认您有读取权限")
+            print("  3. 尝试以管理员身份运行")
+            print("=" * 70)
+            sys.exit(1)
+
+        except CSVReadError as e:
+            print("\n" + "=" * 70)
+            print("错误: CSV文件读取错误")
+            print("=" * 70)
+            print(f"详细信息: {e}")
+            print("=" * 70)
+            sys.exit(1)
+
         except FileNotFoundError as e:
-            print(f"错误: {e}")
+            print("\n" + "=" * 70)
+            print("错误: 文件未找到")
+            print("=" * 70)
+            print(f"详细信息: {e}")
+            print("\n建议:")
+            print("  1. 检查文件路径是否正确")
+            print("  2. 确认文件是否存在")
+            print("  3. 检查文件权限")
+            print("=" * 70)
             sys.exit(1)
+
+        except PermissionError as e:
+            print("\n" + "=" * 70)
+            print("错误: 权限不足")
+            print("=" * 70)
+            print(f"详细信息: {e}")
+            print("\n建议:")
+            print("  1. 检查文件是否被其他程序占用")
+            print("  2. 确认您有读取/写入权限")
+            print("  3. 尝试以管理员身份运行")
+            print("=" * 70)
+            sys.exit(1)
+
+        except UnicodeDecodeError as e:
+            print("\n" + "=" * 70)
+            print("错误: 编码问题")
+            print("=" * 70)
+            print(f"详细信息: {e}")
+            print("\n建议:")
+            print("  1. 尝试使用 --encoding gbk 参数")
+            print("  2. 尝试使用 --encoding latin1 参数")
+            print("  3. 尝试使用 --encoding utf-8-sig 参数")
+            print("=" * 70)
+            sys.exit(1)
+
         except ValueError as e:
-            print(f"错误: {e}")
+            print("\n" + "=" * 70)
+            print("错误: 数据问题")
+            print("=" * 70)
+            print(f"详细信息: {e}")
+            print("=" * 70)
             sys.exit(1)
+
+        except TypeError as e:
+            print("\n" + "=" * 70)
+            print("错误: 数据类型问题")
+            print("=" * 70)
+            print(f"详细信息: {e}")
+            print("=" * 70)
+            sys.exit(1)
+
         except ImportError as e:
-            print(f"错误: {e}")
+            print("\n" + "=" * 70)
+            print("错误: 依赖库缺失")
+            print("=" * 70)
+            print(f"详细信息: {e}")
+            print("\n建议:")
+            print("  运行: pip install matplotlib openpyxl")
+            print("=" * 70)
             sys.exit(1)
+
+        except MemoryError as e:
+            print("\n" + "=" * 70)
+            print("错误: 内存不足")
+            print("=" * 70)
+            print(f"详细信息: {e}")
+            print("\n建议:")
+            print("  1. 尝试处理较小的数据文件")
+            print("  2. 关闭其他占用内存的程序")
+            print("  3. 增加系统虚拟内存")
+            print("=" * 70)
+            sys.exit(1)
+
+        except OSError as e:
+            print("\n" + "=" * 70)
+            print("错误: 系统错误")
+            print("=" * 70)
+            print(f"详细信息: {e}")
+            print("\n建议:")
+            print("  1. 检查磁盘空间是否充足")
+            print("  2. 检查文件路径是否过长")
+            print("  3. 检查文件名是否包含特殊字符")
+            print("=" * 70)
+            sys.exit(1)
+
+        except RuntimeError as e:
+            print("\n" + "=" * 70)
+            print("错误: 运行时错误")
+            print("=" * 70)
+            print(f"详细信息: {e}")
+            print("=" * 70)
+            sys.exit(1)
+
         except Exception as e:
-            print(f"意外错误: {e}")
+            print("\n" + "=" * 70)
+            print("错误: 意外错误")
+            print("=" * 70)
+            print(f"错误类型: {type(e).__name__}")
+            print(f"详细信息: {e}")
+            print("\n调试信息:")
             import traceback
             traceback.print_exc()
+            print("=" * 70)
             sys.exit(1)
 
 
